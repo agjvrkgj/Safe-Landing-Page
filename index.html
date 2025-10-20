@@ -1,319 +1,721 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title data-lang-key="page_title">哈基米 - 南北绿豆</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Safe Landing</title>
+  <meta name="description" content="" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="" />
+  <meta property="og:description" content="" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:image" content="/assets/og-image.png" />
+  <meta name="theme-color" content="#0ea5e9" />
 
-    <script>
-        // --- 1. 核心网址设置 (***最重要***) ---
-        // 说明：请在这里设置您的主网址。页面上所有链接都会自动使用这里的值。
-        const SITE_CONFIG = {
-            url: 'https://wxw.v980.ru',      // 最终要跳转到的完整网址 (例如: 'https://www.google.com')
-            name: 'https://vvv.v980.ru'              // 显示在页面底部“备用网址”处的文本 (例如: 'google.com')
-        };
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: [
+              'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Ubuntu', 'Cantarell', 'Noto Sans',
+              'Helvetica Neue', 'Arial', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'
+            ]
+          }
+        }
+      }
+    }
+  </script>
 
-        // --- 2. 其他参数与文本设置 ---
-        const CONFIG = {
-            
-            /**
-             * 页面自动跳转前的倒计时秒数
-             */
-            countdownSeconds: 10,
+  <!-- Three.js -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
-            /**
-             * 用于在浏览器中保存用户语言选择的键名。
-             * 如果您在同一个域名下部署多个此页面，请为每个页面设置不同的名字，以防互相冲突。
-             */
-            localStorageLangKey: 'teemo_vpn_lang_preference',
-            
-            /**
-             * 背景粒子数量。
-             * 注意：数量过高可能会影响在低性能设备上的体验。
-             */
-            particleCount: 15000,
+  <style>
+    :root { --primary: #0ea5e9; }
+    html, body { height: 100%; }
+    body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol; color: #ffffff; background: #000; overflow-x: hidden; }
 
-            // --- 3. 页面文本内容设置 (支持多语言) ---
-            translations: {
-                // 中文语言包
-                zh: {
-                    page_title: '哈基米 - 南北绿豆',
-                    main_title: '哈基米',
-                    subtitle: '极速连接，安全畅享，隐私无忧',
-                    countdown_message: '即将跳转至主页',
-                    manual_redirect_button: '立即前往主页',
-                    // 下方的“永久网址”提示会自动使用您在 SITE_CONFIG 中设置的网址，无需手动修改
-                    permanent_url_tip: `请记住我们的备用网址：<a href="${SITE_CONFIG.url}" target="_blank" class="text-blue-300 hover:underline font-semibold">${SITE_CONFIG.name}</a>`,
-                },
-                // 英文语言包
-                en: {
-                    page_title: 'Hakimi - North and South mung beans',
-                    main_title: 'Hakimi',
-                    subtitle: 'High-speed Connection, Secure Access, Privacy Assured',
-                    countdown_message: 'Redirecting to Homepage',
-                    manual_redirect_button: 'Go to Homepage Now',
-                    // The "permanent URL" tip below automatically uses the URL you set in SITE_CONFIG, no manual change needed
-                    permanent_url_tip: `Remember our permanent URL: <a href="${SITE_CONFIG.url}" target="_blank" class="text-blue-300 hover:underline font-semibold">${SITE_CONFIG.name}</a>`,
-                }
-            }
-        };
-    </script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Inter', sans-serif; margin: 0; padding: 0; overflow: hidden; color: #ffffff; }
-        #mouse-glow { position: fixed; left: 0; top: 0; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(74, 144, 226, 0.2) 0%, rgba(74, 144, 226, 0) 60%); transform: translate(-50%, -50%); pointer-events: none; z-index: -2; }
-        #particle-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
-        .gradient-bg { background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #000000); background-size: 400% 400%; animation: gradient-animation 20s ease infinite; }
-        @keyframes gradient-animation { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-        @keyframes fade-in-up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-        .animate-fade-in-up { opacity: 0; animation: fade-in-up 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
-        .delay-100 { animation-delay: 0.1s; } .delay-200 { animation-delay: 0.2s; } .delay-300 { animation-delay: 0.3s; } .delay-400 { animation-delay: 0.4s; } .delay-500 { animation-delay: 0.5s; } .delay-600 { animation-delay: 0.6s; }
-        .lang-button { @apply px-4 py-2 text-sm font-semibold rounded-full transition-all duration-300; color: rgba(255, 255, 255, 0.6); background: transparent; border: 1px solid transparent; cursor: pointer; }
-        .lang-button.active { color: #ffffff; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); text-shadow: 0 0 8px rgba(255, 255, 255, 0.5); }
-        .lang-button:not(.active):hover { color: #ffffff; background: rgba(255, 255, 255, 0.05); }
-        .content-card { background: rgba(0, 0, 0, 0.25); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 2rem; position: relative; overflow: hidden; animation: pulse-border 4s ease-in-out infinite; }
-        @keyframes pulse-border { 0%, 100% { box-shadow: 0 0 25px rgba(74, 144, 226, 0.3), 0 10px 40px rgba(0, 0, 0, 0.3); } 50% { box-shadow: 0 0 50px rgba(74, 144, 226, 0.6), 0 10px 40px rgba(0, 0, 0, 0.3); } }
-        .countdown-container { position: relative; width: 140px; height: 140px; margin: 1.5rem auto; display: flex; justify-content: center; align-items: center; }
-        .countdown-svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); overflow: visible; }
-        .countdown-circle-bg { fill: none; stroke: rgba(255, 255, 255, 0.1); stroke-width: 8; }
-        .countdown-circle-progress { fill: none; stroke: url(#progressGradient); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s linear; filter: drop-shadow(0 0 5px #4A90E2); }
-        .countdown-content { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-        .countdown-number { font-size: 3rem; font-weight: 900; color: #fff; line-height: 1; }
-        .countdown-text { font-size: 0.9rem; font-weight: 500; color: rgba(255, 255, 255, 0.7); margin-top: 4px; }
-        .corner-element { position: absolute; width: 40px; height: 40px; border: 2px solid rgba(255, 255, 255, 0.3); opacity: 0; animation: fade-in-up 1s forwards; animation-delay: 0.5s; }
-        .corner-element.top-left { top: 20px; left: 20px; border-right: none; border-bottom: none; }
-        .corner-element.top-right { top: 20px; right: 20px; border-left: none; border-bottom: none; }
-        .corner-element.bottom-left { bottom: 20px; left: 20px; border-right: none; border-top: none; }
-        .corner-element.bottom-right { bottom: 20px; right: 20px; border-left: none; border-top: none; }
-    </style>
+    /* Animated gradient backdrop under the starfield */
+    .gradient-bg {
+      background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #000000);
+      background-size: 400% 400%;
+      animation: gradient-animation 22s ease infinite;
+    }
+    @keyframes gradient-animation {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    #particle-canvas { position: fixed; inset: 0; z-index: -1; }
+
+    .backdrop-card {
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .primary-btn {
+      background: var(--primary);
+      color: #0b1220;
+    }
+    .primary-btn:hover { filter: brightness(1.05); }
+
+    .ghost-btn {
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+    .ghost-btn:hover { background: rgba(255,255,255,0.12); }
+
+    .section {
+      scroll-margin-top: 96px;
+    }
+
+    /* Simple accordion */
+    details[open] summary svg { transform: rotate(180deg); }
+  </style>
+
+  <script>
+    // Site configuration (customize as needed). All copy must come from here.
+    const SITE = {
+      registrationUrl: '',
+      purchaseUrl: 'https://example.com/buy',
+      productName: 'SafeConnect',
+      primaryColor: '#0ea5e9',
+      defaultLang: 'auto', // 'zh' | 'en' | 'auto'
+      gaId: '', // e.g. 'G-XXXXXXX' (optional)
+      customAnalyticsSnippet: '', // optional inline script snippet (e.g., umami)
+
+      // Background animation/particles
+      particles: {
+        count: 9000, // density
+        speed: 1.2   // base speed (animation intensity)
+      },
+
+      // Optional email form shown when registrationUrl is not provided
+      form: {
+        action: '',
+        method: 'POST',
+        placeholder: {
+          zh: '输入您的邮箱以获取注册链接',
+          en: 'Enter your email to receive the sign-up link'
+        },
+        submitLabel: { zh: '提交', en: 'Submit' },
+        successMessage: { zh: '提交成功，我们已向您的邮箱发送说明。', en: 'Submitted! Please check your inbox.' },
+        errorMessage: { zh: '提交失败，请稍后再试。', en: 'Submission failed, please try again.' }
+      },
+
+      // All text copy. Update freely to customize.
+      copy: {
+        zh: {
+          seo: {
+            title: 'SafeConnect - 极速安全的下一代连接',
+            description: '注册或购买 SafeConnect，获得更快更安全的网络体验。简单、私密、可靠，覆盖全球。'
+          },
+          nav: { features: '功能亮点', social: '客户', pricing: '定价', faq: '常见问题' },
+          hero: {
+            title: '更快、更安全、更简单',
+            subtitle: '下一代网络连接与隐私保护，适用于个人与团队。',
+            ctaRegister: '注册',
+            ctaPurchase: '立即购买'
+          },
+          features: {
+            title: '功能亮点',
+            items: [
+              { icon: '/assets/icons/zap.svg', title: '疾速连接', desc: '全球智能路由，毫秒级响应。' },
+              { icon: '/assets/icons/shield-check.svg', title: '银行级加密', desc: '端到端安全，隐私不外泄。' },
+              { icon: '/assets/icons/globe.svg', title: '全球覆盖', desc: '遍布主要地区的加速节点。' },
+              { icon: '/assets/icons/lock.svg', title: '零日志', desc: '严格的无日志政策，安心使用。' },
+              { icon: '/assets/icons/users.svg', title: '团队协作', desc: '为企业与团队优化的访问控制。' },
+              { icon: '/assets/icons/lifebuoy.svg', title: '7x24 支持', desc: '全天候在线支持与文档。' }
+            ]
+          },
+          social: {
+            title: '受到全球用户信赖',
+            quote: '“我们切换到 SafeConnect 后，延迟显著降低，访问体验更流畅。”'
+          },
+          pricing: {
+            title: '简版定价',
+            planName: '专业版',
+            price: '¥29',
+            period: '/ 月',
+            bullets: ['不限速', '多设备', '全球节点', '优先客服'],
+            ctaPurchase: '立即购买'
+          },
+          faq: {
+            title: '常见问题',
+            items: [
+              { q: '是否支持多设备？', a: '支持。一个账户可在多台设备登录使用。' },
+              { q: '如何退款？', a: '如对服务不满意，7天内可申请退款。' },
+              { q: '是否有企业方案？', a: '我们提供团队/企业方案，请联系我们获取详情。' },
+              { q: '是否记录日志？', a: '不记录流量内容和连接日志，严格保护隐私。' }
+            ]
+          },
+          footer: {
+            rights: '保留所有权利',
+            contact: '联系',
+            social: '社媒'
+          }
+        },
+        en: {
+          seo: {
+            title: 'SafeConnect - Fast, Secure, Next‑Gen Access',
+            description: 'Sign up or buy SafeConnect for a faster, safer Internet. Simple, private, and reliable worldwide.'
+          },
+          nav: { features: 'Features', social: 'Customers', pricing: 'Pricing', faq: 'FAQ' },
+          hero: {
+            title: 'Faster. Safer. Simpler.',
+            subtitle: 'Next‑generation connectivity and privacy for individuals and teams.',
+            ctaRegister: 'Sign Up',
+            ctaPurchase: 'Buy Now'
+          },
+          features: {
+            title: 'Highlights',
+            items: [
+              { icon: '/assets/icons/zap.svg', title: 'Blazing Speed', desc: 'Global smart routing with low latency.' },
+              { icon: '/assets/icons/shield-check.svg', title: 'Bank‑grade Encryption', desc: 'End‑to‑end security and privacy.' },
+              { icon: '/assets/icons/globe.svg', title: 'Global Coverage', desc: 'Optimized nodes across major regions.' },
+              { icon: '/assets/icons/lock.svg', title: 'Zero‑log Policy', desc: 'No traffic content or connection logs.' },
+              { icon: '/assets/icons/users.svg', title: 'Team‑ready', desc: 'Access controls and management for orgs.' },
+              { icon: '/assets/icons/lifebuoy.svg', title: '7x24 Support', desc: 'Always‑on support and documentation.' }
+            ]
+          },
+          social: {
+            title: 'Trusted Worldwide',
+            quote: '“Since switching to SafeConnect, latency has dropped and everything feels snappier.”'
+          },
+          pricing: {
+            title: 'Simple Pricing',
+            planName: 'Pro',
+            price: '$4.99',
+            period: '/ mo',
+            bullets: ['No throttling', 'Multi‑device', 'Global nodes', 'Priority support'],
+            ctaPurchase: 'Buy Now'
+          },
+          faq: {
+            title: 'Frequently Asked Questions',
+            items: [
+              { q: 'Do you support multiple devices?', a: 'Yes, one account can be used on multiple devices.' },
+              { q: 'What is your refund policy?', a: 'If you’re not satisfied, request a refund within 7 days.' },
+              { q: 'Do you have enterprise plans?', a: 'We offer team/enterprise solutions. Contact us for details.' },
+              { q: 'Do you keep logs?', a: 'We do not keep traffic contents or connection logs.' }
+            ]
+          },
+          footer: {
+            rights: 'All rights reserved',
+            contact: 'Contact',
+            social: 'Social'
+          }
+        }
+      }
+    };
+  </script>
 </head>
-<body class="flex items-center justify-center min-h-screen gradient-bg text-white relative">
+<body class="gradient-bg">
+  <!-- Starfield canvas -->
+  <div id="particle-canvas" aria-hidden="true"></div>
 
-    <div class="corner-element top-left"></div>
-    <div class="corner-element top-right"></div>
-    <div class="corner-element bottom-left"></div>
-    <div class="corner-element bottom-right"></div>
-
-    <div id="mouse-glow"></div>
-    <div id="particle-canvas"></div>
-
-    <div class="absolute top-8 right-8 flex space-x-2 z-20">
-        <button id="lang-zh" class="lang-button">中文</button>
-        <button id="lang-en" class="lang-button">English</button>
-    </div>
-
-    <div class="text-center p-8 md:p-12 lg:p-16 content-card max-w-2xl w-full mx-4 z-10">
-        <h1 class="text-4xl md:text-6xl font-bold mb-3 animate-fade-in-up delay-100" data-lang-key="main_title"></h1>
-        <p class="text-lg md:text-2xl font-light mb-4 animate-fade-in-up delay-200 text-gray-200" data-lang-key="subtitle"></p>
-        <div class="countdown-container animate-fade-in-up delay-300">
-            <svg class="countdown-svg" width="140" height="140" viewBox="0 0 140 140">
-                <defs>
-                    <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#89f7fe" /><stop offset="100%" stop-color="#66a6ff" />
-                    </linearGradient>
-                </defs>
-                <circle class="countdown-circle-bg" cx="70" cy="70" r="66"></circle>
-                <circle id="countdown-progress-circle" class="countdown-circle-progress" cx="70" cy="70" r="66"></circle>
-            </svg>
-            <div class="countdown-content">
-                <div id="countdown-seconds" class="countdown-number"></div>
-                <div id="countdown-message" class="countdown-text" data-lang-key="countdown_message"></div>
-            </div>
-        </div>
-        <a id="manual-redirect-link" href="#"
-           class="inline-flex items-center gap-2 px-8 py-3 bg-white text-blue-800 font-bold text-lg rounded-full shadow-lg hover:bg-blue-100 hover:text-blue-900 transition-all duration-300 ease-in-out transform hover:-translate-y-1 hover:scale-105 animate-fade-in-up delay-500"
-           data-lang-key="manual_redirect_button">
-            <span></span>
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-arrow-right"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+  <!-- Navigation -->
+  <header class="fixed top-0 inset-x-0 z-30">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="flex h-16 items-center justify-between backdrop-card rounded-b-2xl px-4">
+        <a href="#" class="flex items-center gap-3">
+          <img src="/assets/logo.svg" alt="Logo" class="h-8 w-8" />
+          <span class="font-semibold tracking-tight" id="brand-name">SafeConnect</span>
         </a>
-        <div class="mt-8 pt-6 border-t border-white/10 animate-fade-in-up delay-600">
-            <p class="text-sm opacity-80 font-medium" data-lang-key="permanent_url_tip"></p>
+        <nav class="hidden md:flex items-center gap-8 text-sm text-white/80">
+          <a href="#features" class="hover:text-white" data-i18n="nav.features">Features</a>
+          <a href="#customers" class="hover:text-white" data-i18n="nav.social">Customers</a>
+          <a href="#pricing" class="hover:text-white" data-i18n="nav.pricing">Pricing</a>
+          <a href="#faq" class="hover:text-white" data-i18n="nav.faq">FAQ</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <button id="lang-zh" class="px-3 py-1.5 rounded-full text-xs md:text-sm ghost-btn">中文</button>
+          <button id="lang-en" class="px-3 py-1.5 rounded-full text-xs md:text-sm ghost-btn">EN</button>
         </div>
+      </div>
     </div>
+  </header>
 
-    <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // --- START: Three.js Particle Background ---
-        let scene, camera, renderer, mouseX = 0, mouseY = 0;
-        let stars;
-        let particleSpeed = 2;
-        let targetParticleSpeed = 2;
+  <main class="relative">
+    <!-- Hero -->
+    <section class="section pt-28 md:pt-36">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 items-center gap-10">
+          <div class="text-center lg:text-left">
+            <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight mb-3">
+              <span id="hero-title" data-i18n="hero.title">Faster. Safer. Simpler.</span>
+            </h1>
+            <p id="hero-subtitle" data-i18n="hero.subtitle" class="text-lg md:text-2xl text-white/80 mb-8">
+              Next‑generation connectivity and privacy for individuals and teams.
+            </p>
+            <div id="hero-ctas" class="flex flex-col sm:flex-row gap-4 sm:justify-center lg:justify-start">
+              <a id="cta-register" href="#" class="primary-btn inline-flex items-center justify-center px-6 py-3 rounded-xl font-semibold shadow-lg shadow-cyan-950/30"></a>
+              <a id="cta-purchase" href="#" class="ghost-btn inline-flex items-center justify-center px-6 py-3 rounded-xl font-semibold"></a>
+            </div>
 
-        function initParticles() {
-            try {
-                scene = new THREE.Scene();
-                camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000); 
-                camera.position.z = 5;
+            <!-- Inline email form (only when registrationUrl is not provided) -->
+            <form id="email-form" class="mt-6 hidden" novalidate>
+              <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
+                <input id="email-input" type="email" class="w-full rounded-xl px-4 py-3 text-black placeholder:text-slate-500" placeholder="" />
+                <button type="submit" class="primary-btn rounded-xl px-6 py-3 font-semibold" id="email-submit"></button>
+              </div>
+              <p id="email-message" class="mt-2 text-sm"></p>
+            </form>
+          </div>
+          <div class="backdrop-card rounded-3xl p-6 sm:p-8 lg:p-10">
+            <div class="grid grid-cols-2 gap-4">
+              <div class="rounded-2xl bg-white/5 p-4">
+                <p class="text-sm text-white/70">Ping</p>
+                <p class="text-3xl font-extrabold">12ms</p>
+              </div>
+              <div class="rounded-2xl bg-white/5 p-4">
+                <p class="text-sm text-white/70">Uptime</p>
+                <p class="text-3xl font-extrabold">99.99%</p>
+              </div>
+              <div class="rounded-2xl bg-white/5 p-4">
+                <p class="text-sm text-white/70">Nodes</p>
+                <p class="text-3xl font-extrabold">120+</p>
+              </div>
+              <div class="rounded-2xl bg-white/5 p-4">
+                <p class="text-sm text-white/70">Regions</p>
+                <p class="text-3xl font-extrabold">30+</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-                renderer.setSize(window.innerWidth, window.innerHeight);
-                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-                document.getElementById('particle-canvas').appendChild(renderer.domElement);
+    <!-- Features -->
+    <section id="features" class="section py-16 md:py-24">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <h2 class="text-3xl md:text-4xl font-extrabold mb-10" data-i18n="features.title">Highlights</h2>
+        <div id="features-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+    </section>
 
-                const starCount = CONFIG.particleCount;
-                const positions = new Float32Array(starCount * 3);
-                const geometry = new THREE.BufferGeometry();
-                
-                for (let i = 0; i < starCount; i++) {
-                    positions[i * 3] = (Math.random() - 0.5) * 3000;
-                    positions[i * 3 + 1] = (Math.random() - 0.5) * 3000;
-                    positions[i * 3 + 2] = (Math.random() - 0.5) * 3000;
-                }
-                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-                
-                const material = new THREE.PointsMaterial({
-                    size: 2.0, color: 0xffffff, transparent: true,
-                    opacity: 0.8, blending: THREE.AdditiveBlending
-                });
+    <!-- Social proof -->
+    <section id="customers" class="section py-16 md:py-24">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <h2 class="text-3xl md:text-4xl font-extrabold mb-10" data-i18n="social.title">Trusted Worldwide</h2>
+        <div class="backdrop-card rounded-3xl p-6 sm:p-8">
+          <blockquote class="text-xl text-white/90" id="social-quote" data-i18n="social.quote"></blockquote>
+          <div class="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-6 opacity-80">
+            <img src="/assets/logo.svg" alt="Customer" class="h-10 w-auto mx-auto" />
+            <img src="/assets/icons/brand-a.svg" alt="Customer" class="h-10 w-auto mx-auto" />
+            <img src="/assets/icons/brand-b.svg" alt="Customer" class="h-10 w-auto mx-auto" />
+            <img src="/assets/icons/brand-c.svg" alt="Customer" class="h-10 w-auto mx-auto" />
+          </div>
+        </div>
+      </div>
+    </section>
 
-                stars = new THREE.Points(geometry, material);
-                scene.add(stars);
+    <!-- Pricing -->
+    <section id="pricing" class="section py-16 md:py-24">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <h2 class="text-3xl md:text-4xl font-extrabold mb-10" data-i18n="pricing.title">Simple Pricing</h2>
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="backdrop-card rounded-3xl p-8">
+            <div class="flex items-end gap-3">
+              <p class="text-4xl font-extrabold" id="price-value"></p>
+              <p class="text-white/70 translate-y-1" id="price-period"></p>
+            </div>
+            <p class="mt-1 text-white/80" id="plan-name"></p>
+            <ul id="price-bullets" class="mt-6 space-y-2 text-white/85"></ul>
+            <a id="pricing-cta" href="#" class="mt-8 inline-flex items-center justify-center primary-btn px-6 py-3 rounded-xl font-semibold"></a>
+          </div>
+          <div class="rounded-3xl p-8 bg-white/5 border border-white/10">
+            <h3 class="text-xl font-bold mb-4">Nginx/Apache Ready</h3>
+            <p class="text-white/80">Fully static. Drop index.html and assets into your server root. Works with BaoTa (BT) panel.</p>
+            <ul class="mt-4 list-disc pl-5 text-white/80 space-y-1">
+              <li>Responsive by default</li>
+              <li>System font stack for performance</li>
+              <li>Optional GA4/umami hooks</li>
+              <li>No build steps</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
 
-                window.addEventListener('resize', onWindowResize, false);
-                document.addEventListener('mousemove', onDocumentMouseMove, false);
-                
-                animateParticles();
-            } catch (e) { console.error("粒子效果初始化失败:", e); }
+    <!-- FAQ -->
+    <section id="faq" class="section py-16 md:py-24">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <h2 class="text-3xl md:text-4xl font-extrabold mb-10" data-i18n="faq.title">Frequently Asked Questions</h2>
+        <div id="faq-list" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 py-10">
+    <div class="mx-auto max-w-7xl px-6 lg:px-8 flex flex-col md:flex-row items-center md:justify-between gap-4 text-white/70">
+      <p id="copyright"></p>
+      <div class="flex items-center gap-4">
+        <a href="mailto:hello@example.com" class="hover:text-white" data-i18n="footer.contact">Contact</a>
+        <a href="#" class="hover:text-white" data-i18n="footer.social">Social</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function init() {
+      // Apply primary color
+      document.documentElement.style.setProperty('--primary', SITE.primaryColor || '#0ea5e9');
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute('content', SITE.primaryColor || '#0ea5e9');
+
+      // Language detection and persistence
+      const STORAGE_KEY = 'safe_landing_lang';
+      let lang = localStorage.getItem(STORAGE_KEY);
+      if (!lang || lang === 'auto') {
+        const byCfg = SITE.defaultLang && SITE.defaultLang !== 'auto' ? SITE.defaultLang : null;
+        if (byCfg) lang = byCfg;
+        else {
+          const navLang = (navigator.language || 'en').toLowerCase();
+          lang = navLang.startsWith('zh') ? 'zh' : 'en';
+        }
+      }
+      applyLanguage(lang);
+
+      // Bind language toggles
+      const zhBtn = document.getElementById('lang-zh');
+      const enBtn = document.getElementById('lang-en');
+      zhBtn.addEventListener('click', () => applyLanguage('zh'));
+      enBtn.addEventListener('click', () => applyLanguage('en'));
+
+      // Setup CTAs and optional form
+      setupCTAs();
+
+      // Render features, pricing, faq based on language
+      renderContent(lang);
+
+      // Initialize background particles after first frame for performance
+      requestAnimationFrame(initParticles);
+
+      // Analytics (GA4) and custom snippet (e.g., umami)
+      if (SITE.gaId) injectGA(SITE.gaId);
+      if (SITE.customAnalyticsSnippet) {
+        const s = document.createElement('script');
+        s.defer = true;
+        s.innerHTML = SITE.customAnalyticsSnippet;
+        document.head.appendChild(s);
+      }
+
+      function applyLanguage(nextLang) {
+        const copy = SITE.copy[nextLang] || SITE.copy.en;
+        const isZh = nextLang === 'zh';
+
+        // Persist and set HTML lang
+        localStorage.setItem(STORAGE_KEY, nextLang);
+        document.documentElement.setAttribute('lang', isZh ? 'zh-CN' : 'en');
+
+        // Brand/product
+        document.getElementById('brand-name').textContent = SITE.productName || 'SafeConnect';
+
+        // Toggle active style for language buttons
+        const zhBtn = document.getElementById('lang-zh');
+        const enBtn = document.getElementById('lang-en');
+        if (zhBtn && enBtn) {
+          zhBtn.classList.toggle('primary-btn', isZh);
+          zhBtn.classList.toggle('ghost-btn', !isZh);
+          enBtn.classList.toggle('primary-btn', !isZh);
+          enBtn.classList.toggle('ghost-btn', isZh);
         }
 
-        function onDocumentMouseMove(event) {
-            mouseX = event.clientX - window.innerWidth / 2;
-            mouseY = event.clientY - window.innerHeight / 2;
+        // Basic strings
+        setText('[data-i18n="nav.features"]', copy.nav.features);
+        setText('[data-i18n="nav.social"]', copy.nav.social);
+        setText('[data-i18n="nav.pricing"]', copy.nav.pricing);
+        setText('[data-i18n="nav.faq"]', copy.nav.faq);
+        setText('#hero-title', copy.hero.title);
+        setText('#hero-subtitle', copy.hero.subtitle);
+        setText('#cta-register', copy.hero.ctaRegister);
+        setText('#cta-purchase', copy.hero.ctaPurchase);
+        setText('[data-i18n="features.title"]', copy.features.title);
+        setText('[data-i18n="social.title"]', copy.social.title);
+        setText('[data-i18n="faq.title"]', copy.faq.title);
+
+        // Form labels
+        const emailInput = document.getElementById('email-input');
+        const emailSubmit = document.getElementById('email-submit');
+        if (emailInput) emailInput.placeholder = SITE.form.placeholder[nextLang] || '';
+        if (emailSubmit) emailSubmit.textContent = SITE.form.submitLabel[nextLang] || 'Submit';
+
+        // Pricing
+        document.getElementById('price-value').textContent = copy.pricing.price;
+        document.getElementById('price-period').textContent = copy.pricing.period;
+        document.getElementById('plan-name').textContent = copy.pricing.planName;
+        setText('#pricing-cta', copy.pricing.ctaPurchase);
+
+        // Footer
+        const year = new Date().getFullYear();
+        const rights = copy.footer.rights || '';
+        document.getElementById('copyright').textContent = `© ${year} ${SITE.productName || 'SafeConnect'}. ${rights}.`;
+
+        // SEO tags
+        document.title = copy.seo.title;
+        const desc = copy.seo.description;
+        setMeta('name', 'description', desc);
+        setMeta('property', 'og:title', copy.seo.title);
+        setMeta('property', 'og:description', desc);
+        setMeta('property', 'og:locale', isZh ? 'zh_CN' : 'en_US');
+
+        // Re-render lists that are language dependent
+        renderContent(nextLang);
+      }
+
+      function setText(selector, text) {
+        const el = document.querySelector(selector);
+        if (el) el.textContent = text;
+      }
+
+      function setMeta(kind, name, value) {
+        let sel = kind === 'name' ? `meta[name="${name}"]` : `meta[property="${name}"]`;
+        let el = document.querySelector(sel);
+        if (!el) {
+          el = document.createElement('meta');
+          if (kind === 'name') el.setAttribute('name', name); else el.setAttribute('property', name);
+          document.head.appendChild(el);
         }
+        el.setAttribute('content', value);
+      }
 
-        function animateParticles() {
-            requestAnimationFrame(animateParticles);
-            if (!stars) return;
-            particleSpeed += (targetParticleSpeed - particleSpeed) * 0.05;
-            const positions = stars.geometry.attributes.position.array;
-            for (let i = 0; i < positions.length; i += 3) {
-                positions[i + 2] += particleSpeed;
-                if (positions[i + 2] > 1000) positions[i + 2] = -2000;
-            }
-            stars.geometry.attributes.position.needsUpdate = true;
-            stars.rotation.y = mouseX * 0.00005; 
-            stars.rotation.x = mouseY * 0.00005;
-            renderer.render(scene, camera);
-        }
+      function renderContent(curLang) {
+        const copy = SITE.copy[curLang] || SITE.copy.en;
 
-        function onWindowResize() {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }
-
-        initParticles();
-        // --- END: Three.js Particle Background ---
-
-
-        // --- START: Countdown and Language Logic ---
-        const redirectUrl = SITE_CONFIG.url;
-        const countdownNumberElement = document.getElementById('countdown-seconds');
-        const progressCircle = document.getElementById('countdown-progress-circle');
-        const radius = progressCircle.r.baseVal.value;
-        const circumference = 2 * Math.PI * radius;
-        progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
-        progressCircle.style.strokeDashoffset = circumference;
-        const manualRedirectLink = document.getElementById('manual-redirect-link');
-        manualRedirectLink.href = redirectUrl;
-        const langZhButton = document.getElementById('lang-zh');
-        const langEnButton = document.getElementById('lang-en');
-        const translations = CONFIG.translations;
-
-        let currentLang = localStorage.getItem(CONFIG.localStorageLangKey) || 'zh';
-        let countdown = CONFIG.countdownSeconds;
-        let interval = null;
-
-        function setProgress(percent) {
-            const offset = circumference - (percent / 100) * circumference;
-            progressCircle.style.strokeDashoffset = offset;
-        }
-
-        function triggerExitAnimation() {
-            const contentCard = document.querySelector('.content-card');
-            contentCard.style.transition = 'opacity 0.7s ease-in, transform 0.7s cubic-bezier(0.68, -0.55, 0.265, 1.55)';
-            contentCard.style.opacity = '0';
-            contentCard.style.transform = 'scale(0) rotate(35deg)';
-            targetParticleSpeed = 100;
-        }
-
-        function updateCountdown() {
-            countdownNumberElement.textContent = countdown;
-            const totalSeconds = CONFIG.countdownSeconds;
-            const progressPercentage = ((totalSeconds - countdown) / totalSeconds) * 100;
-            setProgress(progressPercentage);
-
-            const minSpeed = 2, maxSpeed = 70;
-            const progress = (totalSeconds - countdown) / totalSeconds;
-            if (countdown > 0) {
-                targetParticleSpeed = minSpeed + (maxSpeed - minSpeed) * Math.pow(progress, 3);
-            }
-
-            if (countdown === 1) triggerExitAnimation();
-
-            if (countdown <= 0) {
-                clearInterval(interval);
-                window.location.href = redirectUrl;
-            } else {
-                countdown--;
-            }
-        }
-
-        manualRedirectLink.addEventListener('click', function(event) {
-            event.preventDefault();
-            if (interval) clearInterval(interval);
-            triggerExitAnimation();
-            setTimeout(() => { window.location.href = redirectUrl; }, 700);
+        // Features
+        const grid = document.getElementById('features-grid');
+        grid.innerHTML = '';
+        copy.features.items.forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'rounded-3xl p-6 backdrop-card hover:bg-white/10 transition-colors';
+          card.innerHTML = `
+            <div class="flex items-start gap-4">
+              <img src="${item.icon}" alt="" class="h-8 w-8" />
+              <div>
+                <p class="font-semibold text-lg">${item.title}</p>
+                <p class="text-white/80">${item.desc}</p>
+              </div>
+            </div>
+          `;
+          grid.appendChild(card);
         });
-        
-        function switchLanguage(lang) {
-            if (currentLang === lang && interval !== null) return;
-            currentLang = lang;
-            localStorage.setItem(CONFIG.localStorageLangKey, lang);
 
-            document.querySelectorAll('[data-lang-key]').forEach(element => {
-                const key = element.getAttribute('data-lang-key'); 
-                if (translations[currentLang][key]) {
-                    if (key === 'permanent_url_tip') {
-                        element.innerHTML = translations[currentLang][key];
-                    } else if (element.tagName === 'A' || element.tagName === 'BUTTON') {
-                        const textNode = element.querySelector('span') || element;
-                        textNode.textContent = translations[currentLang][key];
-                    } else {
-                        element.textContent = translations[currentLang][key];
-                    }
-                }
-            });
+        // Social proof quote
+        const quote = document.getElementById('social-quote');
+        quote.textContent = copy.social.quote;
 
-            langZhButton.classList.toggle('active', lang === 'zh');
-            langEnButton.classList.toggle('active', lang === 'en');
+        // Pricing list
+        const bullets = document.getElementById('price-bullets');
+        bullets.innerHTML = '';
+        copy.pricing.bullets.forEach(b => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center gap-2';
+          li.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg><span>${b}</span>`;
+          bullets.appendChild(li);
+        });
 
-            if (interval) clearInterval(interval);
-            countdown = CONFIG.countdownSeconds;
-            particleSpeed = 2;
-            targetParticleSpeed = 2;
+        // FAQ
+        const faqList = document.getElementById('faq-list');
+        faqList.innerHTML = '';
+        copy.faq.items.forEach(({q,a}) => {
+          const details = document.createElement('details');
+          details.className = 'backdrop-card rounded-2xl p-4';
+          details.innerHTML = `
+            <summary class="flex items-center justify-between cursor-pointer select-none">
+              <span class="font-semibold">${q}</span>
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+            </summary>
+            <p class="mt-3 text-white/80">${a}</p>
+          `;
+          faqList.appendChild(details);
+        });
+      }
 
-            const contentCard = document.querySelector('.content-card');
-            contentCard.style.transition = 'none';
-            contentCard.style.opacity = '1';
-            contentCard.style.transform = 'scale(1) rotate(0deg)';
-            
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                     updateCountdown();
-                     interval = setInterval(updateCountdown, 1000);
-                });
-            });
+      function setupCTAs() {
+        const reg = (SITE.registrationUrl || '').trim();
+        const buy = (SITE.purchaseUrl || '').trim();
+
+        const regBtn = document.getElementById('cta-register');
+        const buyBtn = document.getElementById('cta-purchase');
+        const priceBtn = document.getElementById('pricing-cta');
+        const emailForm = document.getElementById('email-form');
+
+        if (reg) {
+          regBtn.href = reg;
+          regBtn.classList.remove('hidden');
+          emailForm.classList.add('hidden');
+        } else {
+          // No registration URL: show inline form
+          regBtn.classList.add('hidden');
+          emailForm.classList.remove('hidden');
         }
-        
-        langZhButton.addEventListener('click', () => switchLanguage('zh'));
-        langEnButton.addEventListener('click', () => switchLanguage('en'));
-        
-        switchLanguage(currentLang);
-        // --- END: Countdown and Language Logic ---
-    });
-    </script>
+
+        if (buy) {
+          buyBtn.href = buy;
+          buyBtn.classList.remove('hidden');
+          if (priceBtn) { priceBtn.href = buy; priceBtn.classList.remove('hidden'); }
+        } else {
+          buyBtn.classList.add('hidden');
+          if (priceBtn) priceBtn.classList.add('hidden');
+        }
+
+        // Email form behavior
+        emailForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const lang = localStorage.getItem('safe_landing_lang') || 'en';
+          const input = document.getElementById('email-input');
+          const msg = document.getElementById('email-message');
+          const email = (input.value || '').trim();
+          msg.textContent = '';
+          msg.className = 'mt-2 text-sm';
+
+          if (!validateEmail(email)) {
+            msg.textContent = lang === 'zh' ? '请输入有效邮箱地址' : 'Please enter a valid email address';
+            msg.classList.add('text-red-300');
+            return;
+          }
+
+          const { action, method } = SITE.form;
+          if (!action) {
+            // Simulate success
+            input.value = '';
+            msg.textContent = SITE.form.successMessage[lang] || 'Submitted!';
+            msg.classList.add('text-emerald-300');
+            return;
+          }
+
+          try {
+            const resp = await fetch(action, {
+              method: method || 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email })
+            });
+            input.value = '';
+            msg.textContent = SITE.form.successMessage[lang] || 'Submitted!';
+            msg.classList.add('text-emerald-300');
+          } catch (err) {
+            msg.textContent = SITE.form.errorMessage[lang] || 'Failed to submit.';
+            msg.classList.add('text-red-300');
+          }
+        });
+      }
+
+      function validateEmail(email) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      }
+
+      // --- Three.js starfield background ---
+      let scene, camera, renderer, stars;
+      function initParticles() {
+        try {
+          const count = Math.max(1000, Number(SITE.particles?.count || 9000));
+          const baseSpeed = Number(SITE.particles?.speed || 1.2);
+
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 3000);
+          camera.position.z = 6;
+
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+          document.getElementById('particle-canvas').appendChild(renderer.domElement);
+
+          const positions = new Float32Array(count * 3);
+          for (let i = 0; i < count; i++) {
+            positions[i * 3]     = (Math.random() - 0.5) * 3000;
+            positions[i * 3 + 1] = (Math.random() - 0.5) * 3000;
+            positions[i * 3 + 2] = (Math.random() - 0.5) * 3000;
+          }
+
+          const geometry = new THREE.BufferGeometry();
+          geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+          const material = new THREE.PointsMaterial({
+            size: 1.8, color: 0xffffff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending
+          });
+
+          stars = new THREE.Points(geometry, material);
+          stars.userData.baseSpeed = baseSpeed;
+          scene.add(stars);
+
+          window.addEventListener('resize', onResize);
+          document.addEventListener('mousemove', onMouseMove);
+          animate();
+        } catch (e) {
+          console.error('Failed to init particles', e);
+        }
+      }
+
+      let mouseX = 0, mouseY = 0;
+      function onMouseMove(e) {
+        mouseX = e.clientX - window.innerWidth / 2;
+        mouseY = e.clientY - window.innerHeight / 2;
+      }
+      function onResize() {
+        if (!camera || !renderer) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+      function animate() {
+        requestAnimationFrame(animate);
+        if (!stars) return;
+        const positions = stars.geometry.attributes.position.array;
+        const speed = stars.userData.baseSpeed;
+        for (let i = 0; i < positions.length; i += 3) {
+          positions[i + 2] += speed;
+          if (positions[i + 2] > 1000) positions[i + 2] = -2000;
+        }
+        stars.geometry.attributes.position.needsUpdate = true;
+        stars.rotation.y = mouseX * 0.00005;
+        stars.rotation.x = mouseY * 0.00005;
+        renderer.render(scene, camera);
+      }
+
+      function injectGA(id) {
+        const s1 = document.createElement('script');
+        s1.async = true;
+        s1.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+        document.head.appendChild(s1);
+        const s2 = document.createElement('script');
+        s2.innerHTML = `window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', '${id}');`;
+        document.head.appendChild(s2);
+      }
+    })();
+  </script>
+
+  <!--
+  Nginx example (for BaoTa/BT panel copy-paste):
+
+  server {
+      listen 80;
+      server_name your.domain.com;
+      root /www/wwwroot/your-site-root; # index.html lies here
+      index index.html;
+
+      location / {
+          try_files $uri $uri/ /index.html;
+      }
+
+      # Static asset caching
+      location ~* \.(?:js|css|svg|png|jpg|jpeg|gif|webp)$ {
+          expires 7d;
+          add_header Cache-Control "public, max-age=604800, immutable";
+      }
+
+      # Gzip compression
+      gzip on;
+      gzip_types text/plain text/css application/json application/javascript application/xml+rss image/svg+xml;
+      gzip_min_length 1024;
+  }
+  -->
 </body>
 </html>

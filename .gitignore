@@ -1,0 +1,15 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Build artifacts (none by default, but keep common names)
+dist/
+build/
+.cache/
+
+# Editor folders
+.vscode/
+.idea/
