@@ -1,319 +1,317 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title data-lang-key="page_title">哈基米 - 南北绿豆</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>正在为你跳转…</title>
+  <meta name="description" content="5 秒后自动跳转至目标页面，支持手动前往与粒子背景开关。" />
+  <meta property="og:title" content="正在为你跳转…" />
+  <meta property="og:description" content="5 秒后自动跳转至目标页面，支持手动前往与粒子背景开关。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="" />
+  <link rel="icon" href="/favicon.ico" />
+  <!-- <meta name="robots" content="noindex" /> -->
 
-    <script>
-        // --- 1. 核心网址设置 (***最重要***) ---
-        // 说明：请在这里设置您的主网址。页面上所有链接都会自动使用这里的值。
-        const SITE_CONFIG = {
-            url: 'https://wxw.v980.ru',      // 最终要跳转到的完整网址 (例如: 'https://www.google.com')
-            name: 'https://vvv.v980.ru'              // 显示在页面底部“备用网址”处的文本 (例如: 'google.com')
-        };
+  <!-- 配置对象：可通过 URL 参数覆盖：?to=URL & ?t=秒数 -->
+  <script>
+    const config = {
+      targetUrl: "https://xboard1.v980.ru/",
+      countdownSeconds: 5,
+      particlesEnabledDefault: true,
+      particleDensityBase: 110, // 基础粒子数量（桌面端），移动端会按比例减少
+      localStorageParticlesKey: "landing_particles_enabled"
+    };
 
-        // --- 2. 其他参数与文本设置 ---
-        const CONFIG = {
-            
-            /**
-             * 页面自动跳转前的倒计时秒数
-             */
-            countdownSeconds: 10,
+    // URL 查询覆盖
+    (function applyQueryOverrides() {
+      try {
+        const qs = new URLSearchParams(window.location.search);
+        const to = qs.get("to");
+        const t = qs.get("t");
+        if (to) {
+          // 仅允许 http/https
+          const url = decodeURIComponent(to);
+          if (/^https?:\/\//i.test(url)) config.targetUrl = url;
+        }
+        if (t && !isNaN(parseInt(t, 10))) {
+          const sec = Math.max(0, Math.min(9999, parseInt(t, 10)));
+          config.countdownSeconds = sec;
+        }
+      } catch (_) {}
+    })();
+  </script>
 
-            /**
-             * 用于在浏览器中保存用户语言选择的键名。
-             * 如果您在同一个域名下部署多个此页面，请为每个页面设置不同的名字，以防互相冲突。
-             */
-            localStorageLangKey: 'teemo_vpn_lang_preference',
-            
-            /**
-             * 背景粒子数量。
-             * 注意：数量过高可能会影响在低性能设备上的体验。
-             */
-            particleCount: 15000,
+  <!-- Tailwind via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; padding: 0; overflow: hidden; }
+    /* 深色蓝紫渐变背景 */
+    .gradient-bg {
+      background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #000000);
+      background-size: 400% 400%;
+      animation: gradient-animation 20s ease infinite;
+    }
+    @keyframes gradient-animation {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    /* 粒子画布 */
+    #particle-canvas { position: fixed; inset: 0; z-index: -1; display: block; }
 
-            // --- 3. 页面文本内容设置 (支持多语言) ---
-            translations: {
-                // 中文语言包
-                zh: {
-                    page_title: '哈基米 - 南北绿豆',
-                    main_title: '哈基米',
-                    subtitle: '极速连接，安全畅享，隐私无忧',
-                    countdown_message: '即将跳转至主页',
-                    manual_redirect_button: '立即前往主页',
-                    // 下方的“永久网址”提示会自动使用您在 SITE_CONFIG 中设置的网址，无需手动修改
-                    permanent_url_tip: `请记住我们的备用网址：<a href="${SITE_CONFIG.url}" target="_blank" class="text-blue-300 hover:underline font-semibold">${SITE_CONFIG.name}</a>`,
-                },
-                // 英文语言包
-                en: {
-                    page_title: 'Hakimi - North and South mung beans',
-                    main_title: 'Hakimi',
-                    subtitle: 'High-speed Connection, Secure Access, Privacy Assured',
-                    countdown_message: 'Redirecting to Homepage',
-                    manual_redirect_button: 'Go to Homepage Now',
-                    // The "permanent URL" tip below automatically uses the URL you set in SITE_CONFIG, no manual change needed
-                    permanent_url_tip: `Remember our permanent URL: <a href="${SITE_CONFIG.url}" target="_blank" class="text-blue-300 hover:underline font-semibold">${SITE_CONFIG.name}</a>`,
-                }
-            }
-        };
-    </script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Inter', sans-serif; margin: 0; padding: 0; overflow: hidden; color: #ffffff; }
-        #mouse-glow { position: fixed; left: 0; top: 0; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(74, 144, 226, 0.2) 0%, rgba(74, 144, 226, 0) 60%); transform: translate(-50%, -50%); pointer-events: none; z-index: -2; }
-        #particle-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
-        .gradient-bg { background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #000000); background-size: 400% 400%; animation: gradient-animation 20s ease infinite; }
-        @keyframes gradient-animation { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-        @keyframes fade-in-up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-        .animate-fade-in-up { opacity: 0; animation: fade-in-up 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
-        .delay-100 { animation-delay: 0.1s; } .delay-200 { animation-delay: 0.2s; } .delay-300 { animation-delay: 0.3s; } .delay-400 { animation-delay: 0.4s; } .delay-500 { animation-delay: 0.5s; } .delay-600 { animation-delay: 0.6s; }
-        .lang-button { @apply px-4 py-2 text-sm font-semibold rounded-full transition-all duration-300; color: rgba(255, 255, 255, 0.6); background: transparent; border: 1px solid transparent; cursor: pointer; }
-        .lang-button.active { color: #ffffff; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); text-shadow: 0 0 8px rgba(255, 255, 255, 0.5); }
-        .lang-button:not(.active):hover { color: #ffffff; background: rgba(255, 255, 255, 0.05); }
-        .content-card { background: rgba(0, 0, 0, 0.25); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 2rem; position: relative; overflow: hidden; animation: pulse-border 4s ease-in-out infinite; }
-        @keyframes pulse-border { 0%, 100% { box-shadow: 0 0 25px rgba(74, 144, 226, 0.3), 0 10px 40px rgba(0, 0, 0, 0.3); } 50% { box-shadow: 0 0 50px rgba(74, 144, 226, 0.6), 0 10px 40px rgba(0, 0, 0, 0.3); } }
-        .countdown-container { position: relative; width: 140px; height: 140px; margin: 1.5rem auto; display: flex; justify-content: center; align-items: center; }
-        .countdown-svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); overflow: visible; }
-        .countdown-circle-bg { fill: none; stroke: rgba(255, 255, 255, 0.1); stroke-width: 8; }
-        .countdown-circle-progress { fill: none; stroke: url(#progressGradient); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s linear; filter: drop-shadow(0 0 5px #4A90E2); }
-        .countdown-content { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-        .countdown-number { font-size: 3rem; font-weight: 900; color: #fff; line-height: 1; }
-        .countdown-text { font-size: 0.9rem; font-weight: 500; color: rgba(255, 255, 255, 0.7); margin-top: 4px; }
-        .corner-element { position: absolute; width: 40px; height: 40px; border: 2px solid rgba(255, 255, 255, 0.3); opacity: 0; animation: fade-in-up 1s forwards; animation-delay: 0.5s; }
-        .corner-element.top-left { top: 20px; left: 20px; border-right: none; border-bottom: none; }
-        .corner-element.top-right { top: 20px; right: 20px; border-left: none; border-bottom: none; }
-        .corner-element.bottom-left { bottom: 20px; left: 20px; border-right: none; border-top: none; }
-        .corner-element.bottom-right { bottom: 20px; right: 20px; border-left: none; border-top: none; }
-    </style>
+    /* 倒计时圆环样式 */
+    .countdown-container { position: relative; width: 132px; height: 132px; margin: 1.25rem auto; }
+    .countdown-svg { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
+    .countdown-circle-bg { fill: none; stroke: rgba(255,255,255,0.15); stroke-width: 8; }
+    .countdown-circle-progress { fill: none; stroke: url(#progressGradient); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+
+    /* 减少动画偏好：停用渐变和进度过渡（无障碍） */
+    @media (prefers-reduced-motion: reduce) {
+      .gradient-bg { animation: none !important; }
+      .countdown-circle-progress { transition: none !important; }
+    }
+  </style>
 </head>
-<body class="flex items-center justify-center min-h-screen gradient-bg text-white relative">
+<body class="min-h-screen text-white gradient-bg flex items-center justify-center">
+  <canvas id="particle-canvas" aria-hidden="true"></canvas>
 
-    <div class="corner-element top-left"></div>
-    <div class="corner-element top-right"></div>
-    <div class="corner-element bottom-left"></div>
-    <div class="corner-element bottom-right"></div>
+  <!-- 右上角：背景动画开关 -->
+  <div class="absolute top-4 right-4 z-10">
+    <label class="inline-flex items-center gap-3 select-none cursor-pointer">
+      <span class="text-sm md:text-base opacity-90">背景动画</span>
+      <span class="relative inline-flex items-center">
+        <input id="particles-toggle" type="checkbox" class="sr-only" aria-label="切换背景动画" />
+        <span class="w-11 h-6 rounded-full bg-white/20 transition-colors peer-checked:bg-white/40"></span>
+        <span id="toggle-knob" class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-all"></span>
+      </span>
+      <span id="toggle-status" class="text-sm opacity-90">关</span>
+    </label>
+  </div>
 
-    <div id="mouse-glow"></div>
-    <div id="particle-canvas"></div>
+  <!-- 中心内容 -->
+  <main class="w-full max-w-xl mx-4">
+    <section class="rounded-3xl border border-white/15 bg-black/25 backdrop-blur-xl p-6 md:p-8 text-center shadow-xl">
+      <h1 class="text-2xl md:text-4xl font-extrabold tracking-tight">正在为你跳转…</h1>
+      <p class="mt-2 text-base md:text-lg text-white/80">即将带你到目标页面</p>
 
-    <div class="absolute top-8 right-8 flex space-x-2 z-20">
-        <button id="lang-zh" class="lang-button">中文</button>
-        <button id="lang-en" class="lang-button">English</button>
-    </div>
-
-    <div class="text-center p-8 md:p-12 lg:p-16 content-card max-w-2xl w-full mx-4 z-10">
-        <h1 class="text-4xl md:text-6xl font-bold mb-3 animate-fade-in-up delay-100" data-lang-key="main_title"></h1>
-        <p class="text-lg md:text-2xl font-light mb-4 animate-fade-in-up delay-200 text-gray-200" data-lang-key="subtitle"></p>
-        <div class="countdown-container animate-fade-in-up delay-300">
-            <svg class="countdown-svg" width="140" height="140" viewBox="0 0 140 140">
-                <defs>
-                    <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#89f7fe" /><stop offset="100%" stop-color="#66a6ff" />
-                    </linearGradient>
-                </defs>
-                <circle class="countdown-circle-bg" cx="70" cy="70" r="66"></circle>
-                <circle id="countdown-progress-circle" class="countdown-circle-progress" cx="70" cy="70" r="66"></circle>
-            </svg>
-            <div class="countdown-content">
-                <div id="countdown-seconds" class="countdown-number"></div>
-                <div id="countdown-message" class="countdown-text" data-lang-key="countdown_message"></div>
-            </div>
+      <!-- 倒计时 -->
+      <div class="countdown-container mt-3">
+        <svg class="countdown-svg" width="132" height="132" viewBox="0 0 132 132">
+          <defs>
+            <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#89f7fe" /><stop offset="100%" stop-color="#66a6ff" />
+            </linearGradient>
+          </defs>
+          <circle class="countdown-circle-bg" cx="66" cy="66" r="58"></circle>
+          <circle id="countdown-progress-circle" class="countdown-circle-progress" cx="66" cy="66" r="58"></circle>
+        </svg>
+        <div class="relative flex flex-col justify-center items-center h-full">
+          <div id="countdown-number" class="text-4xl md:text-5xl font-black leading-none">5</div>
+          <div class="mt-1 text-xs md:text-sm text-white/70">秒后自动跳转</div>
         </div>
-        <a id="manual-redirect-link" href="#"
-           class="inline-flex items-center gap-2 px-8 py-3 bg-white text-blue-800 font-bold text-lg rounded-full shadow-lg hover:bg-blue-100 hover:text-blue-900 transition-all duration-300 ease-in-out transform hover:-translate-y-1 hover:scale-105 animate-fade-in-up delay-500"
-           data-lang-key="manual_redirect_button">
-            <span></span>
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-arrow-right"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+      </div>
+
+      <!-- 主按钮：立即前往 -->
+      <div class="mt-4">
+        <a id="go-button" href="https://xboard1.v980.ru/" target="_self" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-blue-900 font-semibold shadow-lg hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/60 focus:ring-offset-transparent transition transform hover:-translate-y-0.5">
+          立即前往
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </a>
-        <div class="mt-8 pt-6 border-t border-white/10 animate-fade-in-up delay-600">
-            <p class="text-sm opacity-80 font-medium" data-lang-key="permanent_url_tip"></p>
-        </div>
-    </div>
+      </div>
 
-    <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // --- START: Three.js Particle Background ---
-        let scene, camera, renderer, mouseX = 0, mouseY = 0;
-        let stars;
-        let particleSpeed = 2;
-        let targetParticleSpeed = 2;
+      <!-- 永久可见的目标链接（兜底） -->
+      <p class="mt-6 pt-4 border-t border-white/10 text-sm text-white/80 break-words">
+        目标链接：
+        <a id="fallback-link" href="https://xboard1.v980.ru/" target="_self" class="text-blue-300 hover:underline break-all">https://xboard1.v980.ru/</a>
+      </p>
+    </section>
+  </main>
 
-        function initParticles() {
-            try {
-                scene = new THREE.Scene();
-                camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000); 
-                camera.position.z = 5;
+  <script>
+    (function () {
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-                renderer.setSize(window.innerWidth, window.innerHeight);
-                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-                document.getElementById('particle-canvas').appendChild(renderer.domElement);
+      // 粒子开关持久化与默认
+      const stored = localStorage.getItem(config.localStorageParticlesKey);
+      let particlesEnabled = (stored === null)
+        ? (config.particlesEnabledDefault && !reducedMotion)
+        : (stored === 'true');
 
-                const starCount = CONFIG.particleCount;
-                const positions = new Float32Array(starCount * 3);
-                const geometry = new THREE.BufferGeometry();
-                
-                for (let i = 0; i < starCount; i++) {
-                    positions[i * 3] = (Math.random() - 0.5) * 3000;
-                    positions[i * 3 + 1] = (Math.random() - 0.5) * 3000;
-                    positions[i * 3 + 2] = (Math.random() - 0.5) * 3000;
-                }
-                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-                
-                const material = new THREE.PointsMaterial({
-                    size: 2.0, color: 0xffffff, transparent: true,
-                    opacity: 0.8, blending: THREE.AdditiveBlending
-                });
+      // DOM refs
+      const canvas = document.getElementById('particle-canvas');
+      const ctx = canvas.getContext('2d');
+      const toggle = document.getElementById('particles-toggle');
+      const knob = document.getElementById('toggle-knob');
+      const toggleStatus = document.getElementById('toggle-status');
+      const goBtn = document.getElementById('go-button');
+      const fallbackLink = document.getElementById('fallback-link');
+      const numberEl = document.getElementById('countdown-number');
+      const progressCircle = document.getElementById('countdown-progress-circle');
 
-                stars = new THREE.Points(geometry, material);
-                scene.add(stars);
+      // 根据窗口尺寸调节粒子数量
+      function calcParticleCount() {
+        const base = config.particleDensityBase;
+        const w = window.innerWidth;
+        // 简单响应式缩放
+        if (w < 480) return Math.max(30, Math.floor(base * 0.35));
+        if (w < 768) return Math.max(45, Math.floor(base * 0.6));
+        if (w < 1280) return Math.max(70, Math.floor(base * 0.9));
+        return base;
+      }
 
-                window.addEventListener('resize', onWindowResize, false);
-                document.addEventListener('mousemove', onDocumentMouseMove, false);
-                
-                animateParticles();
-            } catch (e) { console.error("粒子效果初始化失败:", e); }
+      // 设置链接（按钮 + 兜底）
+      function updateLinks(url) {
+        goBtn.href = url;
+        fallbackLink.href = url;
+        fallbackLink.textContent = url;
+      }
+      updateLinks(config.targetUrl);
+
+      // 倒计时环准备
+      const r = progressCircle.r.baseVal.value;
+      const circumference = 2 * Math.PI * r;
+      progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
+      progressCircle.style.strokeDashoffset = circumference;
+
+      // 倒计时逻辑
+      let remaining = config.countdownSeconds;
+      function setProgress(percent) {
+        const offset = circumference - percent / 100 * circumference;
+        progressCircle.style.strokeDashoffset = offset;
+      }
+
+      function tick() {
+        numberEl.textContent = remaining;
+        const total = Math.max(1, config.countdownSeconds);
+        const progress = ((total - remaining) / total) * 100;
+        setProgress(progress);
+        if (remaining <= 0) {
+          window.location.href = config.targetUrl;
+          return;
         }
+        remaining -= 1;
+      }
 
-        function onDocumentMouseMove(event) {
-            mouseX = event.clientX - window.innerWidth / 2;
-            mouseY = event.clientY - window.innerHeight / 2;
+      // 立即前往
+      goBtn.addEventListener('click', function (e) {
+        // 作为按钮行为，直接导航（保留 href 兜底）
+      });
+
+      // 初始化一次（立即展示当前秒数与进度）
+      tick();
+      const timer = setInterval(tick, 1000);
+
+      // 粒子动画（Canvas 2D）
+      let particles = [];
+      let rafId = null;
+      let running = false;
+
+      function resizeCanvas() {
+        const ratio = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.floor(window.innerWidth * ratio);
+        canvas.height = Math.floor(window.innerHeight * ratio);
+        canvas.style.width = window.innerWidth + 'px';
+        canvas.style.height = window.innerHeight + 'px';
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      }
+
+      function initParticles() {
+        particles = [];
+        const count = calcParticleCount();
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            r: Math.random() * 1.6 + 0.3,
+            vx: (Math.random() - 0.5) * 0.3,
+            vy: Math.random() * 0.6 + 0.15,
+            a: Math.random() * Math.PI * 2
+          });
         }
+      }
 
-        function animateParticles() {
-            requestAnimationFrame(animateParticles);
-            if (!stars) return;
-            particleSpeed += (targetParticleSpeed - particleSpeed) * 0.05;
-            const positions = stars.geometry.attributes.position.array;
-            for (let i = 0; i < positions.length; i += 3) {
-                positions[i + 2] += particleSpeed;
-                if (positions[i + 2] > 1000) positions[i + 2] = -2000;
-            }
-            stars.geometry.attributes.position.needsUpdate = true;
-            stars.rotation.y = mouseX * 0.00005; 
-            stars.rotation.x = mouseY * 0.00005;
-            renderer.render(scene, camera);
+      function draw() {
+        if (!running) return; // 防抖：暂停时不再重绘
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.a += 0.015; // 轻微摆动
+          p.x += Math.cos(p.a) * 0.05;
+          // 出界重置
+          if (p.x < -10) p.x = W + 10;
+          if (p.x > W + 10) p.x = -10;
+          if (p.y > H + 10) { p.y = -10; p.x = Math.random() * W; }
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
         }
+        rafId = requestAnimationFrame(draw);
+      }
 
-        function onWindowResize() {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }
-
+      function startAnimation() {
+        if (running) return;
+        running = true;
+        resizeCanvas();
         initParticles();
-        // --- END: Three.js Particle Background ---
+        rafId = requestAnimationFrame(draw);
+      }
 
+      function stopAnimation() {
+        running = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
 
-        // --- START: Countdown and Language Logic ---
-        const redirectUrl = SITE_CONFIG.url;
-        const countdownNumberElement = document.getElementById('countdown-seconds');
-        const progressCircle = document.getElementById('countdown-progress-circle');
-        const radius = progressCircle.r.baseVal.value;
-        const circumference = 2 * Math.PI * radius;
-        progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
-        progressCircle.style.strokeDashoffset = circumference;
-        const manualRedirectLink = document.getElementById('manual-redirect-link');
-        manualRedirectLink.href = redirectUrl;
-        const langZhButton = document.getElementById('lang-zh');
-        const langEnButton = document.getElementById('lang-en');
-        const translations = CONFIG.translations;
-
-        let currentLang = localStorage.getItem(CONFIG.localStorageLangKey) || 'zh';
-        let countdown = CONFIG.countdownSeconds;
-        let interval = null;
-
-        function setProgress(percent) {
-            const offset = circumference - (percent / 100) * circumference;
-            progressCircle.style.strokeDashoffset = offset;
+      // Page Visibility：标签页隐藏时暂停动画
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopAnimation();
+        } else {
+          if (particlesEnabled) startAnimation();
         }
+      });
 
-        function triggerExitAnimation() {
-            const contentCard = document.querySelector('.content-card');
-            contentCard.style.transition = 'opacity 0.7s ease-in, transform 0.7s cubic-bezier(0.68, -0.55, 0.265, 1.55)';
-            contentCard.style.opacity = '0';
-            contentCard.style.transform = 'scale(0) rotate(35deg)';
-            targetParticleSpeed = 100;
+      // 监听窗口尺寸
+      window.addEventListener('resize', () => {
+        if (!particlesEnabled) return;
+        resizeCanvas();
+        initParticles();
+      });
+
+      // 初始化开关 UI
+      function reflectToggleUI(enabled) {
+        toggle.checked = enabled;
+        toggleStatus.textContent = enabled ? '开' : '关';
+        knob.style.transform = enabled ? 'translateX(20px)' : 'translateX(0)';
+        canvas.style.opacity = enabled ? '1' : '0';
+      }
+
+      reflectToggleUI(particlesEnabled);
+
+      // 切换事件
+      toggle.addEventListener('change', () => {
+        particlesEnabled = !!toggle.checked;
+        localStorage.setItem(config.localStorageParticlesKey, String(particlesEnabled));
+        reflectToggleUI(particlesEnabled);
+        if (particlesEnabled && !document.hidden) {
+          startAnimation();
+        } else {
+          stopAnimation();
         }
+      });
 
-        function updateCountdown() {
-            countdownNumberElement.textContent = countdown;
-            const totalSeconds = CONFIG.countdownSeconds;
-            const progressPercentage = ((totalSeconds - countdown) / totalSeconds) * 100;
-            setProgress(progressPercentage);
-
-            const minSpeed = 2, maxSpeed = 70;
-            const progress = (totalSeconds - countdown) / totalSeconds;
-            if (countdown > 0) {
-                targetParticleSpeed = minSpeed + (maxSpeed - minSpeed) * Math.pow(progress, 3);
-            }
-
-            if (countdown === 1) triggerExitAnimation();
-
-            if (countdown <= 0) {
-                clearInterval(interval);
-                window.location.href = redirectUrl;
-            } else {
-                countdown--;
-            }
-        }
-
-        manualRedirectLink.addEventListener('click', function(event) {
-            event.preventDefault();
-            if (interval) clearInterval(interval);
-            triggerExitAnimation();
-            setTimeout(() => { window.location.href = redirectUrl; }, 700);
-        });
-        
-        function switchLanguage(lang) {
-            if (currentLang === lang && interval !== null) return;
-            currentLang = lang;
-            localStorage.setItem(CONFIG.localStorageLangKey, lang);
-
-            document.querySelectorAll('[data-lang-key]').forEach(element => {
-                const key = element.getAttribute('data-lang-key'); 
-                if (translations[currentLang][key]) {
-                    if (key === 'permanent_url_tip') {
-                        element.innerHTML = translations[currentLang][key];
-                    } else if (element.tagName === 'A' || element.tagName === 'BUTTON') {
-                        const textNode = element.querySelector('span') || element;
-                        textNode.textContent = translations[currentLang][key];
-                    } else {
-                        element.textContent = translations[currentLang][key];
-                    }
-                }
-            });
-
-            langZhButton.classList.toggle('active', lang === 'zh');
-            langEnButton.classList.toggle('active', lang === 'en');
-
-            if (interval) clearInterval(interval);
-            countdown = CONFIG.countdownSeconds;
-            particleSpeed = 2;
-            targetParticleSpeed = 2;
-
-            const contentCard = document.querySelector('.content-card');
-            contentCard.style.transition = 'none';
-            contentCard.style.opacity = '1';
-            contentCard.style.transform = 'scale(1) rotate(0deg)';
-            
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                     updateCountdown();
-                     interval = setInterval(updateCountdown, 1000);
-                });
-            });
-        }
-        
-        langZhButton.addEventListener('click', () => switchLanguage('zh'));
-        langEnButton.addEventListener('click', () => switchLanguage('en'));
-        
-        switchLanguage(currentLang);
-        // --- END: Countdown and Language Logic ---
-    });
-    </script>
+      // 初始动画状态
+      if (particlesEnabled && !document.hidden) startAnimation();
+    })();
+  </script>
 </body>
 </html>
